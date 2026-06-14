@@ -16,205 +16,26 @@ Key safety features:
 - Long-range (up to 8–12 km line-of-sight) LoRa communication, independent of cellular coverage
 - Local buzzer and LED alerts for crew situational awareness
 
+![alt text](shore_gateway_block_diagram.png)
+
 ## 2. Block Diagram
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    BOAT SAFETY UNIT (BSU)                     │
-│                                                                │
-│  ┌──────────┐   ┌──────────────┐   ┌──────────────┐          │
-│  │ NEO-M8N  │──>│              │<──│   MPU6050    │          │
-│  │   GPS    │   │              │   │ (Accel/Gyro) │          │
-│  └──────────┘   │              │   └──────────────┘          │
-│                  │  ESP32-WROOM │                             │
-│  ┌──────────┐   │     -32      │   ┌──────────────┐          │
-│  │SOS Button│──>│  (Main MCU)  │──>│  Buzzer +    │          │
-│  └──────────┘   │              │   │  Status LEDs │          │
-│                  │              │   └──────────────┘          │
-│                  └──────┬───────┘                             │
-│                         │ SPI                                 │
-│                  ┌──────▼───────┐                             │
-│                  │  SX1276 LoRa │                             │
-│                  │   Transceiver│                             │
-│                  └──────┬───────┘                             │
-│                         │ RF (433/868/915 MHz)                │
-│  ┌──────────┐   ┌───────▼──────┐                             │
-│  │ Li-Ion   │──>│  Power Mgmt  │                             │
-│  │ Battery  │   │ (Charge/Boost│                             │
-│  │ 3.7V     │<──│  /Protection)│<── USB-C Input               │
-│  └──────────┘   └──────────────┘                             │
-└─────────────────────────────────────────────────────────────┘
-                           │
-                           │ LoRa RF Link (long range)
-                           ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    SHORE GATEWAY (SGW)                        │
-│                                                                │
-│                  ┌──────────────┐   ┌──────────────┐          │
-│                  │  SX1276 LoRa │──>│   ESP32      │          │
-│                  │   Transceiver│   │  (Main MCU)  │          │
-│                  └──────────────┘   └──────┬───────┘          │
-│                                             │                  │
-│                  ┌──────────────┐   ┌──────▼───────┐          │
-│                  │ Status LEDs  │<──│   USB-C      │──> Host PC/│
-│                  └──────────────┘   │   (Serial)   │   Raspberry│
-│                                      └──────────────┘   Pi (AI  │
-│                                                          Backend)│
-└─────────────────────────────────────────────────────────────┘
-                           │
-                           ▼
-              ┌─────────────────────────┐
-              │  AI Prediction Engine    │
-              │ (Anomaly detection,      │
-              │  capsize prediction,     │
-              │  emergency dispatch)     │
-              └─────────────────────────┘
-```
+  ![alt text](boat_unit_block_diagram.png)
 
 ## 3. Data Flow Diagram
 
-```
-[Sensors on BSU]
-   GPS (lat, lon, speed, heading, time)
-   MPU6050 (ax, ay, az, gx, gy, gz)
-   SOS Button (digital state)
-        │
-        ▼
-[ESP32 Data Aggregation]
-   - Sample sensors at fixed intervals (GPS: 1 Hz, IMU: 10 Hz)
-   - Run on-device pre-filter (rolling variance of accel for
-     fall/capsize heuristic)
-   - Assemble compact telemetry packet (binary, ~32 bytes)
-        │
-        ▼
-[Packet Structure]
-   [Header][Device ID][Timestamp][Lat][Lon][Speed][Heading]
-   [AccelMag][GyroMag][SOS Flag][AnomalyFlag][CRC]
-        │
-        ▼  (LoRa transmission, every 10–30 s, SOS = immediate)
-[SX1276 @ BSU] ───── RF Channel ─────> [SX1276 @ SGW]
-        │
-        ▼
-[ESP32 @ SGW]
-   - Validate CRC
-   - Tag with Gateway timestamp & RSSI/SNR
-   - Forward as JSON/CSV over USB-C serial (115200 baud)
-        │
-        ▼
-[Host AI Backend]
-   - Stores telemetry in time-series DB
-   - Runs ML model (LSTM/Random Forest) for anomaly &
-     capsize-risk prediction using historical + live data
-   - Triggers alerts: SMS/App notification to coast guard,
-     family contacts, nearby vessels
-        │
-        ▼
-[Emergency Response Dispatch]
-   - Coordinates with local rescue services
-   - Displays live boat positions on dashboard map
-```
-
-## 4. Communication Diagram
-
-```
-                BOAT UNIT 1          BOAT UNIT 2          BOAT UNIT N
-                ┌─────────┐          ┌─────────┐          ┌─────────┐
-                │ SX1276  │          │ SX1276  │          │ SX1276  │
-                │ LoRa TX │          │ LoRa TX │   ...    │ LoRa TX │
-                └────┬────┘          └────┬────┘          └────┬────┘
-                     │                     │                     │
-                     │   LoRa Star Topology (Sub-GHz ISM band)   │
-                     │   Spreading Factor: SF7–SF10 (adaptive)   │
-                     │   Bandwidth: 125 kHz                      │
-                     │   TX Power: up to 17 dBm (20 mW eff.)     │
-                     │   Range: 5–12 km (LOS, coastal terrain)   │
-                     └─────────────┬───────────────────────────┘
-                                    ▼
-                         ┌────────────────────┐
-                         │   SHORE GATEWAY     │
-                         │   SX1276 LoRa RX    │
-                         │   (single channel,  │
-                         │   listens on shared │
-                         │   freq, TDMA-style  │
-                         │   slotting by       │
-                         │   Device ID)        │
-                         └─────────┬───────────┘
-                                    │ USB-C (UART/CDC, 115200 baud)
-                                    ▼
-                         ┌────────────────────┐
-                         │  Host PC / Raspberry│
-                         │  Pi (AI Backend +   │
-                         │  Internet uplink:   │
-                         │  Wi-Fi/4G for cloud │
-                         │  sync & dispatch)   │
-                         └────────────────────┘
-
-Note: Multiple Shore Gateways can be deployed along a coastline
-and their data aggregated centrally to extend total coverage area.
-```
-
-## 5. Power Flow Diagram
-
-```
-BOAT SAFETY UNIT (BSU):
-
-[USB-C 5V Input] ──> [TP4056 Li-Ion Charger IC]
-                            │
-                            ▼
-                   [3.7V Li-Ion Battery, 3000–3500 mAh]
-                            │
-                            ▼
-                   [Battery Protection Circuit
-                    (over-discharge/over-current/
-                     short-circuit, integrated in
-                     charger module or separate IC)]
-                            │
-                            ▼
-              [3.3V Buck/LDO Regulator (e.g., AMS1117-3.3
-               or MCP1700, 3.3V @ up to 800 mA)]
-                            │
-        ┌──────────┬────────┴─────────┬──────────────┐
-        ▼          ▼                  ▼              ▼
-   ESP32-WROOM   NEO-M8N GPS      SX1276 LoRa     MPU6050 + 
-   -32 (3.3V,    (3.3V, ~45mA     (3.3V, TX peak  Peripherals
-   80–260mA      active)          ~120mA, RX      (SOS button,
-   active,       ~15mA STBY       ~12mA)          buzzer 3-5V
-   ~10µA deep                                     via MOSFET
-   sleep)                                         switch, LEDs)
+  ![alt text](data_flow_diagram.png)
 
 
-SHORE GATEWAY (SGW): (USB-C powered, mains-backed)
+## 4. Power Flow Diagram
 
-[USB-C 5V Input, wall adapter / power bank]
-                            │
-                            ▼
-              [3.3V Buck Regulator (AMS1117-3.3 / similar,
-               5V to 3.3V @ 1A)]
-                            │
-        ┌──────────┬────────┴─────────┐
-        ▼          ▼                  ▼
-     ESP32       SX1276 LoRa      Status LEDs
-   (3.3V)        (3.3V)           (3.3V via
-                                   resistor)
-```
+   ![alt text](power_flow_diagram.png)
 
 ## 6. Component Interaction Diagram
 
+  ![alt text](ocean_guardian_system_architecture.png)
+  
 ```
-                         ┌────────────────────────┐
-                         │     ESP32-WROOM-32      │
-                         │  (Dual-core, 240 MHz,   │
-                         │   Wi-Fi/BT, 4MB Flash)  │
-                         └─────────────────────────┘
-        UART1 (TX/RX)│         │SPI (VSPI)        │GPIO/ADC/I2C
-                     │         │                  │
-        ┌────────────▼──┐  ┌───▼─────────┐  ┌─────▼──────────────┐
-        │   NEO-M8N GPS  │  │ SX1276 LoRa │  │  I2C Bus (MPU6050)  │
-        │  (9600 baud,   │  │ (SCK/MISO/  │  │  + GPIO (SOS Btn,   │
-        │   NMEA 0183)   │  │ MOSI/CS/    │  │  Buzzer via MOSFET, │
-        │                │  │ RST/IRQ)    │  │  Status LEDs)       │
-        └────────────────┘  └─────────────┘  └─────────────────────┘
-
         Interaction Summary:
         - ESP32 polls NEO-M8N via UART for NMEA sentences (GPGGA,
           GPRMC) at 1 Hz; parses lat/lon/speed/heading.
