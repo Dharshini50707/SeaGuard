@@ -1,70 +1,119 @@
-# Getting Started with Create React App
+# 🛥️ SeaGuard AI — Predictive Maritime Safety System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+> "We don't tell fishermen where they are. We tell them where they will be."
 
-## Available Scripts
+FAR AWAY 2026 Hackathon Submission
 
-In the project directory, you can run:
+---
 
-### `npm start`
+## 🚨 Problem
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Every year, hundreds of Tamil Nadu fishermen are arrested by the Sri Lankan Navy for accidentally crossing the International Maritime Boundary Line (IMBL). These are not criminals — they are fishermen with no way to know where the invisible border is.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Existing solutions only tell fishermen **where they are**. SeaGuard AI tells them **where they will be**.
 
-### `npm test`
+---
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## 🧠 What Makes SeaGuard AI Different
 
-### `npm run build`
+| Existing Systems | SeaGuard AI |
+|-----------------|-------------|
+| Detect current location | Predict future vessel position |
+| Alert after border is reached | Warn 15–20 min before crossing |
+| Ignore sea drift | Models wind + current drift |
+| Individual device | Community ocean intelligence |
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+---
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## ✨ Core Features
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### 1. Predictive Trajectory Engine
+Uses speed, heading, and wind drift to predict vessel position at T+5, T+10, T+15, T+20, T+30, T+45, T+60 minutes. If the predicted path intersects the maritime border, the system warns the fisherman **before** it happens.
 
-### `npm run eject`
+### 2. Tamil Voice Alerts
+*"எச்சரிக்கை. நீங்கள் 17 நிமிடத்தில் எல்லையை கடப்பீர்கள்."*
+Full Tamil + English audio alerts. Works offline.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### 3. Community Ocean Intelligence
+Boats anonymously share wave conditions, current strength, and hazards. Like Waze — but for the ocean.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### 4. AR Ghost Border
+Point your phone camera at the ocean — see the maritime border overlaid on the horizon in real-time using compass + GPS.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### 5. SOS System
+One-button emergency broadcast with GPS coordinates via WhatsApp + coast guard alert (1554).
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### 6. Offline-First
+Border data cached locally. Core features work without internet — critical for deep-sea fishing.
 
-## Learn More
+---
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 🛠️ Tech Stack
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- **Frontend:** React.js (mobile-first PWA)
+- **Maps:** Leaflet.js + CartoDB dark tiles
+- **Prediction Engine:** Custom trajectory + drift algorithm (Haversine formula)
+- **Voice:** Web Speech API (Tamil + English)
+- **AR:** Device camera + DeviceOrientation API
+- **Community:** Firebase Firestore
+- **Hardware:** ESP32 + NEO-6M GPS (PCB designed in KiCad)
 
-### Code Splitting
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## 🚀 Setup & Run
 
-### Analyzing the Bundle Size
+```bash
+git clone https://github.com/Dharshini50707/SeaGuard.git
+cd SeaGuard
+npm install
+npm start
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Open `http://localhost:3000` in browser.
 
-### Making a Progressive Web App
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## 📁 Project Structure
+src/
 
-### Advanced Configuration
+├── components/
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+│   ├── MapScreen.jsx        # Live map + predicted path
 
-### Deployment
+│   ├── AlertScreen.jsx      # Full-screen danger alert
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+│   ├── SOSScreen.jsx        # Emergency SOS
 
-### `npm run build` fails to minify
+│   ├── RiskDashboard.jsx    # Risk score + prediction table
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+│   ├── CommunityScreen.jsx  # Ocean intelligence reports
+
+│   ├── ARScreen.jsx         # AR border visualization
+
+│   └── Settings.jsx         # Language + alert config
+
+├── utils/
+
+│   ├── prediction.js        # AI trajectory engine
+
+│   ├── borderData.js        # India-SL border coordinates
+
+│   └── riskScore.js         # Risk scoring algorithm
+---
+
+## 🎯 Target Users
+
+Small-scale fishermen in Tamil Nadu, particularly in Rameswaram, Pamban, and Nagapattinam districts operating near the India-Sri Lanka IMBL.
+
+---
+
+## 🔮 Future Scope
+
+- Government API integration (Indian Coast Guard)
+- LoRa boat-to-boat mesh communication
+- Satellite connectivity for deep-sea coverage
+- Multi-language support (Sinhala for Sri Lankan fishermen)
+
+---
+
+*Built for FAR AWAY 2026 — India's Biggest International Hackathon*
