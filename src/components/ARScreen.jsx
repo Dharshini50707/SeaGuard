@@ -12,10 +12,15 @@ export default function ARScreen({ position, heading }) {
   }, [position]);
 
   useEffect(() => {
+    const videoEl = videoRef.current;
     navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' } })
-      .then(stream => { if (videoRef.current) videoRef.current.srcObject = stream; })
+      .then(stream => { if (videoEl) videoEl.srcObject = stream; })
       .catch(() => setCamError(true));
-    return () => { if (videoRef.current?.srcObject) videoRef.current.srcObject.getTracks().forEach(t => t.stop()); };
+    return () => { 
+      if (videoEl?.srcObject) {
+        videoEl.srcObject.getTracks().forEach(t => t.stop());
+      }
+    };
   }, []);
 
   useEffect(() => {
